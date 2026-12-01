@@ -30,7 +30,7 @@ for mode in ['journey','daily']:
   ans=next(iter(s.THEMES[st['theme']['id']]['answers']));j=go(players[0],'answer',answer=ans);assert j['points']>0
   try:go(players[0],'answer',answer=ans);raise AssertionError('double answer accepted')
   except ValueError:pass
-  st=expire(players[0]);st=expire(players[0])
+  assert j['state']['status']=='break';st=expire(players[0])
  assert st['status']=='finished';print(mode,st['players'][0]['distance']);go(players[0],'leave')
 assert go(players[0],'dailyboard',lang='sr')['players'][0]['score']==40
 try:go(players[0],'daily',lang='sr');raise AssertionError('repeat accepted')

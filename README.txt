@@ -52,3 +52,58 @@ Tests: python test_modes.py runs local backend tests against a temporary SQLite
 file. Browser rendering and answer entry were tested with a local Python API
 bridge (the environment blocks direct browser navigation to localhost).
 Live Railway/PostgreSQL and full multi-client browser play remain unverified.
+
+AUTOCORRECT AND INSTANT ROUND END
+- Exact answers, aliases, Serbian diacritics and Cyrillic are checked first. A unique small spelling error can be corrected server-side. Ambiguous matches and short-word typos are rejected.
+- Balkan Journey and Daily 8 now allow one submission (correct or incorrect); the round ends immediately, with a 2.5-second result screen before the next question. Incorrect answers earn zero distance. Classic and multiplayer multi-answer timers are unchanged.
+- Upload all files and redeploy. Existing DATABASE_URL and PostgreSQL tables remain unchanged.
+- Run python test_autocorrect.py and python test_modes.py for local backend checks.
+
+COMPETITIVE / BALKAN ROUTE UPDATE
+Deploy by replacing the old project files (including Dockerfile and the new
+competitive.py), committing and pushing to GitHub. Keep the existing Railway
+DATABASE_URL and one server replica. The added rr_* tables are initialized
+on startup; users, email addresses, existing Elo, lifetime wins and daily
+records are preserved. No historical answer or streak data is invented.
+
+Season 1 starts on first deployment of this update, lasts 60 days (UTC), and
+rolls over on a server request after ongoing official ranked matches finish.
+Ratings move halfway toward 1000 at rollover, lifetime wins and best streak
+stay, and the previous season's results are archived. Top 250 qualification
+requires five official matches that season. Current streak resets on a draw,
+loss or season rollover. Clans are invite-only, up to 20 members, and earn
+3 points per official ranked win or 1 per draw; points remain with the clan.
+Clan owner can rotate invite codes; ownership transfers if the owner leaves.
+Test accounts do not enter official leaderboards, clans or rarity statistics.
+
+Spectator mode displays public ranked match names and completed-round scores
+and themes only, not current themes or live answers. Active rooms still live
+in memory and reset when the process restarts.
+
+Real rarity uses accepted answer observations from completed rounds, at most
+one observation per account/category/answer/UTC day. At 100 observations from
+at least 10 distinct regular accounts, answer share becomes scoring: >=20%
+1 pt, >=10% 2 pts, >=5% 3 pts, >=1% 4 pts, <1% 5 pts. Before that, curated
+values apply. Ratings use a snapshot at match start; each daily challenge
+uses the first persisted snapshot of that language/date. The statistics page
+shows real category sample counts; accepted answers show their historical
+share. This is not yet a comprehensive anti-Sybil/anti-cheat system.
+
+Balkan route: 14 milestones in Serbia, North Macedonia and Albania; plains,
+rivers, towns, mountains, lakes, coast, dusk/night and rain. Distances are
+fictional game milestones, not real driving distances. Original pixel scenes.
+
+Tests: test_modes.py, test_autocorrect.py and test_competitive.py passed with
+SQLite. Chromium UI smoke tests passed using a local API bridge (external
+navigation blocked). PostgreSQL/Railway deployment not tested live.
+
+STAFF CONSOLE UPDATE
+--------------------
+Replace project files, including staff.py, staff.js and the Dockerfile. Keep DATABASE_URL and your existing PostgreSQL service. New tables initialize automatically.
+In Railway > rarityrush > Variables, set RR_OWNER_EMAIL to the email of a dedicated regular owner account and RR_OWNER_SECRET to a unique random secret of at least 20 characters (not the account password). Deploy, sign in/register the owner account with a strong private account password, click Staff in the account header and enter the owner secret. Staff permissions for additional regular accounts are granted by the Owner under Staff roles using the player ID shown in Players. Never share the owner secret or commit it. The admin123 password remains restricted to test accounts; do not use it for actual staff.
+Staff features: Overview, player search and punishments, temporary/permanent bans, Elo and titles, session revocation, live match management and completed history, custom test rooms, official knockout lobby creation (assign a regular host; up to 128 players; host must start full bracket), question/alias/rarity editing, soft deletion, JSON import, autocorrect exceptions, automatic rejected-answer review, real counts, season duration/K/reset/thresholds/Top250 eligibility, end season, season winner title, clan editing and verified labels/reward titles, public announcements, maintenance (blocks new games), registration switch, disabled modes, journey event multipliers, timers, custom route and distance, daily category overrides (next not-yet-started daily), background color treatments, PNG rank icon overrides and Serbian translation overrides, manual anti-cheat review, role permissions, and audit records. Most settings and question editing use JSON forms. The owner secret is separate from the account password. All staff accounts are barred from official ranked play and their games are unrated; use a separate test account to experiment. Staff cannot edit a category in a live room or today's frozen daily challenge. Data such as registration time and match history is recorded from this version onward. Dashboard online count is activity within 5 minutes, not a websocket count. Existing active sessions and rooms remain in memory and reset on restart. Public settings refresh on reload. A permanent ban is -1 minutes, 0 removes restrictions.
+Limitations: no live PostgreSQL deployment verification, no 128-person load test, no refunds of completed matches, no full translation of every new staff field; historical match data is not backfilled. Background presets are color treatments, not four new scenes. Clan tournaments use the official tournament lobby, not a separate clan-vs-clan bracket; rewards are titles, not a separate item/XP system. Anti-cheat flags are review signals only. Owner unlock and all ten staff tabs were checked in Chromium via a local API bridge; server regression tests and staff permissions passed with SQLite. Use a PostgreSQL backup before updating production. No database or secrets included in this ZIP.
+
+
+ZERO-CONFIG OWNER SETUP (alternative to RR_OWNER_EMAIL and RR_OWNER_SECRET)
+Leave both owner variables unset. On startup the server prints a private, random ONE-TIME OWNER SETUP CODE in deploy logs. Register or sign in to a regular account with a unique private password (not admin123). Click Staff and enter the code. Ownership is stored in the database by account ID, persists across redeploys, and is automatically enabled on subsequent logins. The code is invalidated on claim and rotated at any restart before claim. Never share the code or log screenshots containing it. Lock console requires re-entering the account password. Existing configured-owner mode remains supported. admin123 accounts stay isolated test accounts.
