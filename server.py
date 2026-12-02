@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from database import Database
 from competitive import Competitive
 from staff import Staff
+from expansion import Expansion
 P=Path(__file__).parent; THEMES=json.loads((P/'themes.json').read_text(encoding='utf-8')); LOCK=threading.RLock(); SESS={}; ROOMS={}; ACTIVE={}; QUEUE={}; DB=Database(P)
 DB.execute('CREATE TABLE IF NOT EXISTS daily_runs (uid TEXT NOT NULL, day TEXT NOT NULL, lang TEXT NOT NULL, score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,day,lang))');DB.commit()
 COMP=Competitive(DB)
@@ -136,7 +137,7 @@ def finish(r):
   DB.commit()
  if r['mode']=='daily' and not r.get('test') and r['host'].startswith('u'):
   DB.execute('UPDATE daily_runs SET score=?,finished=1 WHERE uid=? AND day=? AND lang=?',(r['players'][r['host']]['distance'],r['host'],r['day'],r['lang']));DB.commit()
- r['status']='finished';r['touched']=time.time();STAFF.record(r)
+ r['status']='finished';r['touched']=time.time();STAFF.record(r);EXP.record_room(r)
 def tick(r):
  now=time.time()
  if r['status']=='draft' and now>=r['until']:advance_draft(r)
@@ -192,6 +193,7 @@ def detach(uid):
  ACTIVE.pop(uid,None);QUEUE.pop(uid,None)
 STAFF=Staff(DB,globals())
 COMP.settings=STAFF.settings
+EXP=Expansion(DB,globals())
 def api(path,d,token,local=False):
  now=time.time()
  for r in list(ROOMS.values()):
@@ -211,6 +213,7 @@ def api(path,d,token,local=False):
   if not uid:raise ValueError('Sign in first.')
   return STAFF.api(path[7:],d,uid,token)
  if uid and STAFF.blocked(uid,'ban_until'):raise ValueError('Account suspended.')
+ if path.startswith('/expansion/'):return EXP.api(path[11:],d,uid,token)
  if path=='/session':
   if not uid:uid='g'+secrets.token_hex(8);token=secrets.token_urlsafe(32);SESS[token]=uid
   return account_state(uid,token)
@@ -401,7 +404,7 @@ class H(BaseHTTPRequestHandler):
   b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b)
  def do_GET(self):
   if self.path.split('?')[0] in ('/','/index.html'):self.send((P/'index.html').read_bytes(),typ='text/html; charset=utf-8')
-  elif self.path.split('?')[0]=='/staff.js':self.send((P/'staff.js').read_bytes(),typ='application/javascript; charset=utf-8')
+  elif self.path.split('?')[0] in ('/staff.js','/expansion.js'):self.send((P/self.path.split('?')[0][1:]).read_bytes(),typ='application/javascript; charset=utf-8')
   elif self.path.split('?')[0]=='/health':
    try:
     with LOCK:

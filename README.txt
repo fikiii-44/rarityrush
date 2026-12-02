@@ -107,3 +107,70 @@ Limitations: no live PostgreSQL deployment verification, no 128-person load test
 
 ZERO-CONFIG OWNER SETUP (alternative to RR_OWNER_EMAIL and RR_OWNER_SECRET)
 Leave both owner variables unset. On startup the server prints a private, random ONE-TIME OWNER SETUP CODE in deploy logs. Register or sign in to a regular account with a unique private password (not admin123). Click Staff and enter the code. Ownership is stored in the database by account ID, persists across redeploys, and is automatically enabled on subsequent logins. The code is invalidated on claim and rotated at any restart before claim. Never share the code or log screenshots containing it. Lock console requires re-entering the account password. Existing configured-owner mode remains supported. admin123 accounts stay isolated test accounts.
+
+ARCADE & COMMUNITY EXPANSION (December 2026)
+-------------------------------------------
+Update from the owner-setup version by replacing the project files, including
+expansion.py, expansion.js, server.py, template.html, index.html and Dockerfile.
+Use the same Railway service and DATABASE_URL; do not delete existing data.
+Your claimed Owner account stays the Owner. New rr_x_* tables initialize at startup.
+Take a PostgreSQL backup before deployment. One replica only. Do not upload a local
+SQLite database, .env, or owner credentials. Run python build.py after editing HTML.
+
+NEW ARCADE: Frequency (album/artist/year trivia, 24 albums), Atlas (seven sourced
+map years), Overtime (60-second starting timer and time bonus for valid answers),
+Blind Ranking, Difficulty Challenge (standard/expert; no wager or stakes), Boss
+Battle, Decade Battles, Speedrun (100 points in 60s), Higher or Lower, The Tower
+(100 floors, one error ends run), Endless Journey (3 fuel reserves; max 100 stops),
+Abilities Arena (freeze +5 seconds, double next correct answer, reroll; once each),
+and Undercover (private 3–8 player rooms, preset clues and secret voting).
+Arcade games are unrated and separate from ranked. Most are single-player.
+Blind Ranking and Higher or Lower use real popularity only after the existing
+sample threshold; otherwise curated tiers are explicitly labeled. Frequency is
+text trivia, not audio identification; the radio is an original synthesized loop.
+Atlas uses externally hosted Wikimedia Commons files, not generated borders.
+The map filenames are visible in network requests and the mode is not ranked.
+Map labels and modern borders are source-dependent; no guarantee of precision.
+External image loading was not verified here. Map source links are shown after
+answering; follow each source page for its attribution, license and provenance.
+Sources: Wikimedia Commons files Europe 1740 blank.png; Blank map of Europe
+1890.svg; BlankMap-World-1993.png; BlankMap-World-2000.png;
+BlankMap-World-2005.png; Blank World Map 2022.png; World in 2026.png.
+
+PROFILES: XP and levels, seven achievement-based titles, mastery badges, select
+avatars/banners, garage (six unlockable cars based on total completed km),
+passport and landmarks from best journey, optional public profile link, and
+year in review (records from update onwards). National teams are opt-in game
+teams and use cumulative earned XP. No location lookup. No private details
+are published. National scores are not a monthly tournament system. New
+ranked divisions split existing bands into III/II/I; no Elo thresholds changed.
+Ranked arena visuals are themed color treatments, not fully new animated scenes.
+Garage vehicles are simplified icons/colors; no licensed detailed car assets.
+Journey encounters are question events (kafana, repair, ferry); distances fictional.
+
+COMMUNITY: friend requests, accept/remove/block, no private messaging;
+Workshop submissions (5–60 answers, staff review before publication), answer
+of the day based on yesterday's observed rare answers, clan recruitment listings,
+community tournament creation (4/8/16/32 player live knockout lobby), unrated
+rematch requests after two-player official matches, and global community goals.
+Tournament and Undercover rooms are in memory and reset on restart. Workshop
+approval and user-facing progression persist in the database. No fabricated stats.
+Staff/test accounts do not count toward official progression and goals.
+
+STAFF > EXPANSION CONTROLS: server performance (expansion request counter,
+last request processing time, errors, uptime, DB type, active arcade runs),
+create global challenge with metric/goal/end date, reorder featured homepage
+arcade modes, create banner colors and titles with XP unlock requirements,
+review Workshop submissions. These are permission checked and audited.
+Homepage editor is limited to featured arcade ordering; cosmetic creator is
+limited to banner colors and titles. No arbitrary executable content or uploads.
+
+TESTS: test_expansion.py plus test_owner_setup.py, test_autocorrect.py,
+test_modes.py, test_competitive.py and test_staff.py passed locally using SQLite.
+Chromium home, Arcade, Frequency question and result passed via local API bridge.
+External map rendering, full multi-client browser play, PostgreSQL production,
+large tournament load and every new UI path are not verified. Serbian main
+expansion menus and game questions are translated; some labels and admin text
+remain English. No active games survive process restart. No historical XP or
+match data fabricated; progression begins on deployment. See preceding sections
+for existing rules, security, database and Railway configuration.
